@@ -54,7 +54,8 @@ export class HighlightIngestor implements MintIngestor {
         contractParams: '[' + sale.vector + ', quantity, address]',
         abi: MINT_CONTRACT_ABI,
         priceWei: sale.priceWei,
-        mintFeePerTokenWei: sale.feeWei,
+        // Both quantity-aware simulators multiply this field by the token count.
+        mintFeePerTokenWei: sale.priceWei,
         supportsQuantity: true,
       })
       .setAvailableForPurchaseStart(new Date(sale.start))

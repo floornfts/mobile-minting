@@ -37,6 +37,11 @@ const qualified = /^(ethereum|base|1|8453):(0x[a-f0-9]{40})(?::(0|[1-9][0-9]*))?
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const decimal = /^(0|[1-9][0-9]*)(?:\.[0-9]{1,18})?$/;
 
+function networkId(prefix: string): number {
+  const network = prefix.toLowerCase();
+  return network === 'base' ? 8453 : network === 'ethereum' ? 1 : Number(network);
+}
+
 export function fromUrl(raw: string): string | undefined {
   try {
     const u = new URL(raw);
@@ -78,7 +83,6 @@ function resolveSale(s: Sale, chain: number, now: number) {
     vector: s.vectorId,
     start,
     end,
-    feeWei: feeWei.toString(),
     priceWei: (parseEther(s.price) + feeWei).toString(),
   };
 }
@@ -87,8 +91,6 @@ export async function lookup(resources: MintIngestorResources, ref?: string) {
   if (!ref) return;
   const match = qualified.exec(ref);
   if (!match && !uuid.test(ref)) return;
-  const network = match?.[1].toLowerCase();
-  const id = network === 'base' ? 8453 : network === 'ethereum' ? 1 : Number(network);
   const { data } = await resources.fetcher.get<Details>('https://api.highlight.xyz/collection/' + ref);
   const contract = data?.contract;
   if (!contract || data.status !== 'Live' || !data.name || !['ERC721', 'ERC1155'].includes(contract.standard)) return;
@@ -98,13 +100,13 @@ export async function lookup(resources: MintIngestorResources, ref?: string) {
   if (
     !manager ||
     !actual ||
-    Number(actual[1]) !== chainId ||
+    networkId(actual[1]) !== chainId ||
     actual[2].toLowerCase() !== contract.address.toLowerCase()
   )
     return;
   if (
     match
-      ? id !== chainId ||
+      ? networkId(match[1]) !== chainId ||
         match[2].toLowerCase() !== contract.address.toLowerCase() ||
         (match[3] ?? '0') !== (actual[3] ?? '0')
       : data.highlightId.toLowerCase() !== ref.toLowerCase()
