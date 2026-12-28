@@ -72,6 +72,27 @@ describe('Highlight REST collections', () => {
     expect(m.chainId).to.equal(1);
     expect(t.mintOutputContract?.chainId).to.equal(1);
     expect(m.priceWei).to.equal('139800000000000001');
+    expect(m.supportsQuantity).to.equal(true);
+    expect(BigInt(m.mintFeePerTokenWei) * 3n).to.equal(419400000000000003n);
+  });
+  for (const [chainId, network] of [
+    [8453, 'base'],
+    [1, 'ethereum'],
+  ] as const) {
+    it('accepts ' + network + ' responses for numeric requests and rejects the wrong network', async () => {
+      const { resources, data, options } = fixture(chainId);
+      data.collectionId = network + ':' + address + ':0';
+      const template = await ingestor.createMintForContract(resources, options);
+      expect(template.mintOutputContract?.chainId).to.equal(chainId);
+      data.collectionId = (chainId === 1 ? 'base' : 'ethereum') + ':' + address + ':0';
+      expect(await ingestor.supportsContract(resources, options)).to.equal(false);
+    });
+  }
+  it('includes the full sale price when the custom fee is zero', async () => {
+    const { resources, sale, options } = fixture();
+    Object.assign(sale, { price: '0.002', customMintFee: '0' });
+    const t = await ingestor.createMintForContract(resources, options);
+    expect((t.mintInstructions as EVMMintInstructions).mintFeePerTokenWei).to.equal('2000000000000000');
   });
   it('preserves explicit ERC1155 editions and rejects sibling editions', async () => {
     const { resources, data, options } = fixture();
